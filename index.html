@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dictation Desk — speak it, fix it</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#1A1B23;
+    --bg-2:#15161D;
+    --panel:#232531;
+    --panel-2:#2B2E3C;
+    --line:#3A3D4D;
+    --ink-dark:#ECE9E2;
+    --muted:#8B8F9F;
+    --paper:#EDE7DC;
+    --paper-2:#E3DCCC;
+    --ink:#221F1B;
+    --ink-soft:#5B5648;
+    --teal:#3FA796;
+    --teal-dim:#2C7A6E;
+    --rust:#B7410E;
+    --rust-soft:#C9702F;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(63,167,150,0.10), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 100% 10%, rgba(183,65,14,0.08), transparent 55%),
+      var(--bg);
+    color:var(--ink-dark);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .wrap{max-width:1180px;margin:0 auto;padding:36px 24px 64px;}
+
+  /* Header */
+  header{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:34px;border-bottom:1px solid var(--line);padding-bottom:22px;}
+  .brand{display:flex;align-items:center;gap:14px;}
+  .brand-mark{
+    width:44px;height:44px;border-radius:50%;
+    background:linear-gradient(155deg,var(--teal),var(--teal-dim));
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+    box-shadow:0 0 0 1px rgba(255,255,255,0.08) inset, 0 6px 16px rgba(63,167,150,0.25);
+  }
+  .brand-mark svg{width:20px;height:20px;}
+  h1{font-family:'Fraunces',serif;font-weight:600;font-size:28px;margin:0;letter-spacing:-0.01em;}
+  .subtitle{color:var(--muted);font-size:13.5px;margin-top:3px;letter-spacing:0.01em;}
+  .byline{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.12em;text-align:right;}
+  .byline strong{color:var(--teal);}
+
+  /* Layout */
+  .desk{display:grid;grid-template-columns:1fr 1.15fr;gap:22px;align-items:start;}
+  @media (max-width:880px){.desk{grid-template-columns:1fr;}}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;}
+  .card-label{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;
+    color:var(--muted);margin:0 0 16px;display:flex;align-items:center;gap:8px;
+  }
+  .card-label::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--teal);display:inline-block;}
+
+  /* Recording panel */
+  .mic-zone{display:flex;flex-direction:column;align-items:center;gap:14px;padding:10px 0 22px;}
+  .mic-btn{
+    position:relative;width:104px;height:104px;border-radius:50%;border:none;cursor:pointer;
+    background:linear-gradient(160deg,var(--panel-2),var(--bg-2));
+    box-shadow:0 0 0 1px var(--line), 0 10px 24px rgba(0,0,0,0.35);
+    display:flex;align-items:center;justify-content:center;transition:transform .15s ease;
+  }
+  .mic-btn:active{transform:scale(0.96);}
+  .mic-btn svg{width:34px;height:34px;stroke:var(--ink-dark);position:relative;z-index:2;transition:stroke .2s;}
+  .mic-btn .ring{
+    position:absolute;inset:0;border-radius:50%;border:2px solid var(--teal);opacity:0;
+  }
+  .mic-btn.live{box-shadow:0 0 0 1px var(--rust), 0 10px 28px rgba(183,65,14,0.35);}
+  .mic-btn.live svg{stroke:var(--rust-soft);}
+  .mic-btn.live .ring{animation:pulse-ring 1.6s ease-out infinite;border-color:var(--rust);opacity:1;}
+  @keyframes pulse-ring{
+    0%{transform:scale(0.9);opacity:0.6;}
+    100%{transform:scale(1.6);opacity:0;}
+  }
+  .mic-status{font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--muted);letter-spacing:0.03em;}
+  .mic-status.live{color:var(--rust-soft);}
+  .timer{font-family:'IBM Plex Mono',monospace;font-size:22px;color:var(--ink-dark);letter-spacing:0.05em;}
+
+  .waveform{display:flex;align-items:center;gap:3px;height:22px;}
+  .waveform span{width:3px;background:var(--line);border-radius:2px;height:6px;transition:background .2s;}
+  .waveform.live span{background:var(--teal);animation:wave 1s ease-in-out infinite;}
+  .waveform span:nth-child(1){animation-delay:0s;}
+  .waveform span:nth-child(2){animation-delay:.1s;}
+  .waveform span:nth-child(3){animation-delay:.2s;}
+  .waveform span:nth-child(4){animation-delay:.3s;}
+  .waveform span:nth-child(5){animation-delay:.15s;}
+  .waveform span:nth-child(6){animation-delay:.25s;}
+  .waveform span:nth-child(7){animation-delay:.05s;}
+  @keyframes wave{
+    0%,100%{height:6px;}
+    50%{height:20px;}
+  }
+
+  .transcript-box{
+    background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:16px;
+    min-height:180px;max-height:280px;overflow-y:auto;
+  }
+  .transcript-box textarea{
+    width:100%;min-height:150px;background:transparent;border:none;outline:none;resize:vertical;
+    color:var(--ink-dark);font-family:'IBM Plex Mono',monospace;font-size:14px;line-height:1.7;
+  }
+  .transcript-box textarea::placeholder{color:var(--muted);}
+  .interim{color:var(--muted);font-style:italic;}
+
+  .controls-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+  .btn{
+    font-family:'Inter',sans-serif;font-weight:600;font-size:13.5px;border-radius:8px;
+    padding:11px 18px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink-dark);
+    cursor:pointer;transition:background .15s, border-color .15s, opacity .15s;display:inline-flex;align-items:center;gap:7px;
+  }
+  .btn:hover{background:#333648;}
+  .btn:disabled{opacity:0.4;cursor:not-allowed;}
+  .btn-primary{background:var(--teal);border-color:var(--teal);color:#0E1613;}
+  .btn-primary:hover{background:#4CB8A6;}
+  .btn-ghost{background:transparent;}
+  .btn svg{width:15px;height:15px;}
+
+  /* Settings strip */
+  .settings{margin-top:16px;padding-top:16px;border-top:1px dashed var(--line);}
+  .settings-row{display:flex;gap:10px;flex-wrap:wrap;}
+  .field{flex:1;min-width:160px;}
+  .field label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px;font-family:'IBM Plex Mono',monospace;letter-spacing:0.05em;text-transform:uppercase;}
+  .field input, .field select{
+    width:100%;background:var(--bg-2);border:1px solid var(--line);border-radius:7px;color:var(--ink-dark);
+    padding:9px 11px;font-size:13.5px;font-family:'Inter',sans-serif;outline:none;
+  }
+  .field input:focus, .field select:focus{border-color:var(--teal);}
+  .key-note{font-size:11px;color:var(--muted);margin-top:7px;line-height:1.5;}
+
+  /* Manuscript panel (paper) */
+  .paper-card{
+    background:var(--paper);color:var(--ink);border-radius:4px;
+    box-shadow:0 18px 40px rgba(0,0,0,0.35), 0 2px 0 var(--paper-2);
+    padding:30px 32px;position:relative;min-height:520px;
+  }
+  .paper-card::before{
+    content:"";position:absolute;top:14px;bottom:14px;left:56px;width:1px;background:rgba(183,65,14,0.18);
+  }
+  .paper-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
+  .paper-title{font-family:'Fraunces',serif;font-size:13px;letter-spacing:0.1em;text-transform:uppercase;color:var(--ink-soft);}
+  .paper-date{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-soft);}
+  .paper-rule{height:1px;background:rgba(34,31,27,0.15);margin:10px 0 22px;}
+
+  .manuscript-text{
+    font-family:'Fraunces',serif;font-size:19px;line-height:1.85;color:var(--ink);
+    padding-left:20px;min-height:90px;white-space:pre-wrap;
+  }
+  .manuscript-empty{color:var(--ink-soft);font-style:italic;font-size:16px;}
+
+  .marks{margin-top:28px;padding-left:20px;}
+  .marks-title{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.12em;text-transform:uppercase;
+    color:var(--rust);margin-bottom:14px;display:flex;align-items:center;gap:8px;
+  }
+  .marks-title::before{content:"✎";font-size:13px;}
+  .mark-item{
+    display:grid;grid-template-columns:26px 1fr;gap:10px;padding:10px 0;
+    border-top:1px solid rgba(34,31,27,0.1);font-size:14px;line-height:1.55;
+  }
+  .mark-item:first-child{border-top:none;}
+  .mark-num{
+    font-family:'IBM Plex Mono',monospace;color:var(--rust);font-size:12px;padding-top:2px;
+  }
+  .mark-orig{color:var(--rust);text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:rgba(183,65,14,0.55);}
+  .mark-arrow{color:var(--ink-soft);margin:0 4px;}
+  .mark-fix{color:var(--teal-dim);font-weight:600;}
+  .mark-note{display:block;color:var(--ink-soft);font-size:12.5px;margin-top:3px;font-style:italic;}
+  .mark-tag{
+    display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:0.06em;text-transform:uppercase;
+    color:var(--ink-soft);border:1px solid rgba(34,31,27,0.2);border-radius:20px;padding:1px 7px;margin-left:8px;
+  }
+
+  .clean-note{
+    margin-top:20px;padding:14px 16px;background:rgba(63,167,150,0.12);border:1px solid rgba(63,167,150,0.3);
+    border-radius:8px;color:var(--teal-dim);font-size:13.5px;font-family:'Inter',sans-serif;
+  }
+
+  .paper-actions{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap;align-items:center;}
+  .paper-btn{
+    font-family:'Inter',sans-serif;font-weight:600;font-size:12.5px;padding:8px 14px;border-radius:20px;
+    border:1px solid rgba(34,31,27,0.25);background:transparent;color:var(--ink-soft);cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;
+  }
+  .paper-btn:hover{background:rgba(34,31,27,0.06);}
+  .paper-btn:disabled{opacity:0.4;cursor:not-allowed;}
+  .paper-btn svg{width:13px;height:13px;}
+  .paper-btn.speaking{background:rgba(183,65,14,0.12);border-color:rgba(183,65,14,0.4);color:var(--rust);}
+
+  .voice-field{display:flex;align-items:center;gap:6px;margin-left:auto;}
+  .voice-field label{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.05em;}
+  .voice-field select{
+    background:transparent;border:1px solid rgba(34,31,27,0.25);border-radius:20px;color:var(--ink-soft);
+    padding:6px 10px;font-size:12px;font-family:'Inter',sans-serif;outline:none;max-width:170px;
+  }
+
+  .error-note{
+    margin-top:18px;padding:14px 16px;background:rgba(183,65,14,0.1);border:1px solid rgba(183,65,14,0.35);
+    border-radius:8px;color:var(--rust);font-size:13px;font-family:'IBM Plex Mono',monospace;line-height:1.6;
+  }
+
+  .loading-line{display:flex;align-items:center;gap:10px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;font-size:13px;margin-top:6px;}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--rust);animation:blink 1.2s infinite ease-in-out;}
+  .dot:nth-child(2){animation-delay:.2s;} .dot:nth-child(3){animation-delay:.4s;}
+  @keyframes blink{0%,80%,100%{opacity:0.25;}40%{opacity:1;}}
+
+  footer{margin-top:30px;text-align:center;color:var(--muted);font-size:12px;font-family:'IBM Plex Mono',monospace;}
+  footer a{color:var(--teal);text-decoration:none;}
+  .not-supported{color:var(--rust-soft);font-size:12.5px;margin-top:10px;font-family:'Inter',sans-serif;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#0E1613" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 1a4 4 0 0 0-4 4v6a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Dictation Desk</h1>
+        <div class="subtitle">Speak your draft. It comes back marked up like an editor's copy — and read back to you.</div>
+      </div>
+    </div>
+    <div class="byline">Transcription <strong>live</strong> · Proofreading via <strong>Groq</strong></div>
+  </header>
+
+  <div class="desk">
+
+    <!-- LEFT: Recording panel -->
+    <div class="card">
+      <p class="card-label">Recording booth</p>
+
+      <div class="mic-zone">
+        <button class="mic-btn" id="micBtn" aria-label="Start recording">
+          <span class="ring"></span>
+          <svg id="micIcon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a4 4 0 0 0-4 4v6a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/>
+          </svg>
+        </button>
+        <div class="timer" id="timer">00:00</div>
+        <div class="mic-status" id="micStatus">Tap to start dictating</div>
+        <div class="waveform" id="waveform">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="not-supported" id="notSupported" style="display:none;">
+          Your browser doesn't support live speech recognition — Chrome or Edge work best. You can still type below.
+        </div>
+      </div>
+
+      <div class="transcript-box">
+        <textarea id="transcript" placeholder="Your words land here as you speak — or just type them in."></textarea>
+      </div>
+
+      <div class="controls-row">
+        <button class="btn btn-primary" id="checkBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Check grammar
+        </button>
+        <button class="btn btn-ghost" id="clearBtn">Clear</button>
+      </div>
+
+      <div class="settings">
+        <div class="settings-row">
+          <div class="field">
+            <label for="apiKey">Groq API key</label>
+            <input type="password" id="apiKey" placeholder="gsk_...">
+          </div>
+          <div class="field" style="max-width:190px;">
+            <label for="model">Model</label>
+            <select id="model">
+              <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile</option>
+              <option value="llama-3.1-8b-instant">llama-3.1-8b-instant (faster)</option>
+              <option value="custom">custom…</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" id="customModelField" style="display:none;margin-top:10px;">
+          <label for="customModel">Custom model ID</label>
+          <input type="text" id="customModel" placeholder="e.g. openai/gpt-oss-120b">
+        </div>
+        <div class="key-note">
+          Your key stays in this browser tab only — it's never saved to disk or sent anywhere but Groq's API. Get one free at <a href="https://console.groq.com" target="_blank" style="color:var(--teal);">console.groq.com</a>.
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Manuscript panel -->
+    <div class="paper-card">
+      <div class="paper-head">
+        <span class="paper-title">Marked-up copy</span>
+        <span class="paper-date" id="paperDate"></span>
+      </div>
+      <div class="paper-rule"></div>
+
+      <div class="manuscript-text" id="manuscript">
+        <span class="manuscript-empty">Nothing on the desk yet. Dictate or type something on the left, then hit "Check grammar."</span>
+      </div>
+
+      <div id="loadingLine" style="display:none;" class="loading-line">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span> reading it over
+      </div>
+
+      <div id="errorZone"></div>
+      <div id="marksZone"></div>
+
+      <div class="paper-actions" id="paperActions" style="display:none;">
+        <button class="paper-btn" id="copyBtn">Copy corrected text</button>
+        <button class="paper-btn" id="speakBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          Read it aloud
+        </button>
+        <div class="voice-field" id="voiceField" style="display:none;">
+          <label for="voiceSelect">Voice</label>
+          <select id="voiceSelect"></select>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    Built with the Web Speech API + Groq's chat completions endpoint · works best in Chrome or Edge
+  </footer>
+</div>
+
+<script>
+  // ---------- Elements ----------
+  const micBtn = document.getElementById('micBtn');
+  const micStatus = document.getElementById('micStatus');
+  const waveform = document.getElementById('waveform');
+  const timerEl = document.getElementById('timer');
+  const transcriptEl = document.getElementById('transcript');
+  const notSupported = document.getElementById('notSupported');
+  const checkBtn = document.getElementById('checkBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const apiKeyEl = document.getElementById('apiKey');
+  const modelEl = document.getElementById('model');
+  const customModelField = document.getElementById('customModelField');
+  const customModelEl = document.getElementById('customModel');
+  const manuscriptEl = document.getElementById('manuscript');
+  const loadingLine = document.getElementById('loadingLine');
+  const errorZone = document.getElementById('errorZone');
+  const marksZone = document.getElementById('marksZone');
+  const paperActions = document.getElementById('paperActions');
+  const copyBtn = document.getElementById('copyBtn');
+  const speakBtn = document.getElementById('speakBtn');
+  const voiceField = document.getElementById('voiceField');
+  const voiceSelect = document.getElementById('voiceSelect');
+  const paperDate = document.getElementById('paperDate');
+
+  paperDate.textContent = new Date().toLocaleDateString(undefined, { month:'short', day:'numeric', year:'numeric' });
+
+  // ---------- Speech recognition (mic -> text) ----------
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let listening = false;
+  let baseText = '';
+  let timerInterval = null;
+  let seconds = 0;
+
+  if (!SpeechRecognition) {
+    notSupported.style.display = 'block';
+    micBtn.disabled = true;
+  } else {
+    recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+
+    recognition.onresult = (event) => {
+      let interim = '';
+      let finalChunk = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const t = event.results[i][0].transcript;
+        if (event.results[i].isFinal) finalChunk += t + ' ';
+        else interim += t;
+      }
+      if (finalChunk) baseText += finalChunk;
+      transcriptEl.value = (baseText + interim).trim();
+    };
+
+    recognition.onerror = (e) => {
+      micStatus.textContent = 'Mic error: ' + e.error;
+      stopListening();
+    };
+
+    recognition.onend = () => {
+      if (listening) recognition.start(); // keep it continuous across silence gaps
+    };
+  }
+
+  function startListening() {
+    if (!recognition) return;
+    // pause any playback before recording so mic and speaker don't fight
+    stopSpeaking();
+    baseText = transcriptEl.value ? transcriptEl.value.trim() + ' ' : '';
+    listening = true;
+    recognition.start();
+    micBtn.classList.add('live');
+    waveform.classList.add('live');
+    micStatus.textContent = 'Listening…';
+    micStatus.classList.add('live');
+    seconds = 0;
+    timerEl.textContent = '00:00';
+    timerInterval = setInterval(() => {
+      seconds++;
+      const m = String(Math.floor(seconds/60)).padStart(2,'0');
+      const s = String(seconds%60).padStart(2,'0');
+      timerEl.textContent = `${m}:${s}`;
+    }, 1000);
+  }
+
+  function stopListening() {
+    listening = false;
+    if (recognition) recognition.stop();
+    micBtn.classList.remove('live');
+    waveform.classList.remove('live');
+    micStatus.textContent = 'Tap to start dictating';
+    micStatus.classList.remove('live');
+    clearInterval(timerInterval);
+  }
+
+  micBtn.addEventListener('click', () => {
+    if (listening) stopListening(); else startListening();
+  });
+
+  clearBtn.addEventListener('click', () => {
+    transcriptEl.value = '';
+    baseText = '';
+    manuscriptEl.innerHTML = '<span class="manuscript-empty">Nothing on the desk yet. Dictate or type something on the left, then hit "Check grammar."</span>';
+    marksZone.innerHTML = '';
+    errorZone.innerHTML = '';
+    paperActions.style.display = 'none';
+    voiceField.style.display = 'none';
+    stopSpeaking();
+  });
+
+  modelEl.addEventListener('change', () => {
+    customModelField.style.display = modelEl.value === 'custom' ? 'block' : 'none';
+  });
+
+  // ---------- Text-to-speech (corrected text -> voice) ----------
+  const synth = window.speechSynthesis;
+  let speaking = false;
+  let voicesLoaded = false;
+
+  function populateVoices() {
+    if (!synth) return;
+    const voices = synth.getVoices();
+    if (!voices.length) return;
+    voicesLoaded = true;
+    const englishFirst = [...voices].sort((a, b) => {
+      const aEn = a.lang.startsWith('en') ? 0 : 1;
+      const bEn = b.lang.startsWith('en') ? 0 : 1;
+      return aEn - bEn;
+    });
+    voiceSelect.innerHTML = englishFirst
+      .map((v, i) => `<option value="${i}">${v.name} (${v.lang})</option>`)
+      .join('');
+    voiceSelect.dataset.voices = JSON.stringify(englishFirst.map(v => v.name));
+    window._ttsVoices = englishFirst;
+  }
+
+  if (synth) {
+    populateVoices();
+    synth.onvoiceschanged = populateVoices;
+  } else {
+    speakBtn.disabled = true;
+    speakBtn.title = "Your browser doesn't support speech synthesis.";
+  }
+
+  function setSpeakingUI(isSpeaking) {
+    speaking = isSpeaking;
+    speakBtn.classList.toggle('speaking', isSpeaking);
+    speakBtn.innerHTML = isSpeaking
+      ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> Stop reading`
+      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Read it aloud`;
+  }
+
+  function stopSpeaking() {
+    if (synth && synth.speaking) synth.cancel();
+    setSpeakingUI(false);
+  }
+
+  function speakText(text) {
+    if (!synth || !text) return;
+    if (listening) stopListening(); // don't let the mic pick up the speaker
+    synth.cancel(); // clear any queued/previous utterance
+    const utter = new SpeechSynthesisUtterance(text);
+    const voices = window._ttsVoices || synth.getVoices();
+    const idx = voiceSelect.value ? parseInt(voiceSelect.value, 10) : NaN;
+    if (voices.length && !Number.isNaN(idx) && voices[idx]) {
+      utter.voice = voices[idx];
+      utter.lang = voices[idx].lang;
+    } else {
+      utter.lang = 'en-US';
+    }
+    utter.rate = 1;
+    utter.pitch = 1;
+    utter.onstart = () => setSpeakingUI(true);
+    utter.onend = () => setSpeakingUI(false);
+    utter.onerror = () => setSpeakingUI(false);
+    synth.speak(utter);
+  }
+
+  speakBtn.addEventListener('click', () => {
+    if (speaking) {
+      stopSpeaking();
+      return;
+    }
+    const text = manuscriptEl.textContent.trim();
+    if (!text) return;
+    speakText(text);
+  });
+
+  // ---------- Groq grammar check ----------
+  const SYSTEM_PROMPT = `You are a meticulous copy editor. You will receive a piece of dictated or typed text.
+Return ONLY a JSON object, no prose, no markdown fences, matching this exact shape:
+{
+  "corrected_text": "the full text with grammar, spelling, and punctuation fixed, preserving the author's voice and meaning",
+  "edits": [
+    {
+      "original": "short exact snippet from the input that was wrong",
+      "corrected": "what it was changed to",
+      "explanation": "one short clause on why, plain language",
+      "type": "grammar | spelling | punctuation | style"
+    }
+  ]
+}
+If the input has no errors, return corrected_text equal to the input and an empty edits array.
+Keep "original" and "corrected" short — a few words, not full sentences. List edits in the order they occur in the text.`;
+
+  async function checkGrammar(text, apiKey, model) {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + apiKey
+      },
+      body: JSON.stringify({
+        model: model,
+        temperature: 0.2,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: text }
+        ]
+      })
+    });
+
+    if (!res.ok) {
+      let detail = '';
+      try { detail = (await res.json()).error?.message || ''; } catch(e) {}
+      throw new Error(`Groq API returned ${res.status}${detail ? ' — ' + detail : ''}`);
+    }
+
+    const data = await res.json();
+    const raw = data.choices?.[0]?.message?.content || '';
+    try {
+      return JSON.parse(raw);
+    } catch (e) {
+      const match = raw.match(/\{[\s\S]*\}/);
+      if (match) return JSON.parse(match[0]);
+      throw new Error('Could not parse a response from the model. Try again.');
+    }
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function renderResult(result) {
+    const correctedText = result.corrected_text || '';
+    const edits = Array.isArray(result.edits) ? result.edits : [];
+
+    manuscriptEl.textContent = correctedText;
+
+    if (edits.length === 0) {
+      marksZone.innerHTML = `<div class="clean-note">Clean copy — no edits called for.</div>`;
+    } else {
+      const items = edits.map((edit, i) => `
+        <div class="mark-item">
+          <div class="mark-num">${String(i+1).padStart(2,'0')}</div>
+          <div>
+            <span class="mark-orig">${escapeHtml(edit.original || '')}</span>
+            <span class="mark-arrow">→</span>
+            <span class="mark-fix">${escapeHtml(edit.corrected || '')}</span>
+            ${edit.type ? `<span class="mark-tag">${escapeHtml(edit.type)}</span>` : ''}
+            ${edit.explanation ? `<span class="mark-note">${escapeHtml(edit.explanation)}</span>` : ''}
+          </div>
+        </div>
+      `).join('');
+      marksZone.innerHTML = `
+        <div class="marks">
+          <div class="marks-title">Editor's marks — ${edits.length} edit${edits.length === 1 ? '' : 's'}</div>
+          ${items}
+        </div>
+      `;
+    }
+    paperActions.style.display = 'flex';
+    voiceField.style.display = synth ? 'flex' : 'none';
+    stopSpeaking();
+  }
+
+  checkBtn.addEventListener('click', async () => {
+    const text = transcriptEl.value.trim();
+    const apiKey = apiKeyEl.value.trim();
+    const model = modelEl.value === 'custom' ? customModelEl.value.trim() : modelEl.value;
+
+    errorZone.innerHTML = '';
+    marksZone.innerHTML = '';
+    paperActions.style.display = 'none';
+    stopSpeaking();
+
+    if (!text) {
+      errorZone.innerHTML = `<div class="error-note">There's nothing to check yet — dictate or type something first.</div>`;
+      return;
+    }
+    if (!apiKey) {
+      errorZone.innerHTML = `<div class="error-note">Paste a Groq API key in the settings below to check grammar.</div>`;
+      return;
+    }
+    if (!model) {
+      errorZone.innerHTML = `<div class="error-note">Enter a custom model ID, or pick one from the list.</div>`;
+      return;
+    }
+
+    if (listening) stopListening();
+
+    manuscriptEl.innerHTML = '';
+    loadingLine.style.display = 'flex';
+    checkBtn.disabled = true;
+
+    try {
+      const result = await checkGrammar(text, apiKey, model);
+      renderResult(result);
+    } catch (err) {
+      manuscriptEl.innerHTML = '<span class="manuscript-empty">Nothing on the desk yet.</span>';
+      errorZone.innerHTML = `<div class="error-note">${escapeHtml(err.message)}</div>`;
+    } finally {
+      loadingLine.style.display = 'none';
+      checkBtn.disabled = false;
+    }
+  });
+
+  copyBtn.addEventListener('click', () => {
+    const text = manuscriptEl.textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      copyBtn.textContent = 'Copied ✓';
+      setTimeout(() => copyBtn.textContent = 'Copy corrected text', 1500);
+    });
+  });
+</script>
+</body>
+</html>
